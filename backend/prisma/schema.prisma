@@ -1,0 +1,141 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  MANAGER
+  CARE_WORKER
+}
+
+enum ShiftStatus {
+  CLOCKED_IN
+  CLOCKED_OUT
+}
+
+model User {
+  id            String   @id @default(cuid())
+  auth0Id       String   @unique
+  email         String   @unique
+  name          String
+  role          UserRole @default(CARE_WORKER)
+  organizationId String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  organization  Organization? @relation(fields: [organizationId], references: [id])
+  shifts        Shift[]
+  notes         Note[]
+  managedOrgs   Organization[] @relation("OrganizationManagers")
+
+  @@map("users")
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  address     String?
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  users       User[]
+  managers    User[]     @relation("OrganizationManagers")
+  locations   Location[]
+  shifts      Shift[]
+
+  @@map("organizations")
+}
+
+model Location {
+  id             String  @id @default(cuid())
+  name           String
+  latitude       Float
+  longitude      Float
+  radiusMeters   Int     @default(2000) // Default 2km radius
+  organizationId String
+  isActive       Boolean @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  shifts       Shift[]
+
+  @@map("locations")
+}
+
+model Shift {
+  id             String      @id @default(cuid())
+  userId         String
+  organizationId String
+  locationId     String
+  status         ShiftStatus @default(CLOCKED_IN)
+  
+  // Clock in data
+  clockInTime    DateTime
+  clockInLat     Float?
+  clockInLng     Float?
+  clockInAddress String?
+  
+  // Clock out data
+  clockOutTime   DateTime?
+  clockOutLat    Float?
+  clockOutLng    Float?
+  clockOutAddress String?
+  
+  // Calculated fields
+  totalHours     Float?
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  location     Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  notes        Note[]
+
+  @@map("shifts")
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  content   String
+  userId    String
+  shiftId   String
+  type      String   @default("GENERAL") // CLOCK_IN, CLOCK_OUT, GENERAL
+  createdAt DateTime @default(now())
+
+  // Relations
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@map("notes")
+}
+
+// Analytics and reporting tables
+model DailyStats {
+  id             String   @id @default(cuid())
+  date           DateTime @unique
+  organizationId String
+  totalShifts    Int      @default(0)
+  totalHours     Float    @default(0)
+  avgHours       Float    @default(0)
+  uniqueWorkers  Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("daily_stats")
+}

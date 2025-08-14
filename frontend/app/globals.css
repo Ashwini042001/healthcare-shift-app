@@ -1,0 +1,122 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Antd customizations */
+.ant-layout {
+  background: transparent !important;
+}
+
+.ant-layout-sider {
+  background: #fff !important;
+  box-shadow: 2px 0 8px 0 rgba(29, 35, 41, 0.05);
+}
+
+.ant-layout-content {
+  margin: 0 !important;
+  padding: 24px;
+}
+
+.ant-menu {
+  border-right: none !important;
+}
+
+.ant-btn-primary {
+  background: #1890ff;
+  border-color: #1890ff;
+}
+
+.ant-btn-primary:hover,
+.ant-btn-primary:focus {
+  background: #40a9ff;
+  border-color: #40a9ff;
+}
+
+/* Custom styles */
+.healthcare-gradient {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.healthcare-card {
+  @apply bg-white rounded-lg shadow-md p-6 border-0;
+}
+
+.location-valid {
+  @apply text-green-600 bg-green-50 border-green-200;
+}
+
+.location-invalid {
+  @apply text-red-600 bg-red-50 border-red-200;
+}
+
+/* PWA specific styles */
+.pwa-install-prompt {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  right: 20px;
+  z-index: 1000;
+  @apply bg-white rounded-lg shadow-lg p-4 border border-gray-200;
+}
+
+.shift-status-active {
+  @apply bg-green-100 text-green-800 border-green-200;
+}
+
+.shift-status-inactive {
+  @apply bg-gray-100 text-gray-800 border-gray-200;
+}
+
+/* Loading animations */
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pulse-animation {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Mobile optimizations */
+@media (max-width: 768px) {
+  .ant-layout-content {
+    padding: 16px;
+  }
+  
+  .healthcare-card {
+    @apply p-4;
+  }
+  
+  .ant-table {
+    font-size: 14px;
+  }
+  
+  .ant-btn {
+    font-size: 14px;
+  }
+}
+
+/* Dark mode support (future enhancement) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1a1a1a;
+    --foreground: #ffffff;
+  }
+}
