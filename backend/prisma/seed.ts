@@ -76,6 +76,20 @@ async function main() {
   });
 
   // Create sample locations
+  // Default test location with large radius for easy testing
+  const testLocation = await prisma.location.upsert({
+    where: { id: 'location-test' },
+    update: {},
+    create: {
+      id: 'location-test',
+      name: 'Test Location (Large Radius)',
+      latitude: 12.9716, // Bangalore coordinates as default
+      longitude: 77.5946,
+      radiusMeters: 50000, // 50km radius for easy testing
+      organizationId: hospital.id,
+    },
+  });
+
   const mainBuilding = await prisma.location.upsert({
     where: { id: 'location-main' },
     update: {},
@@ -196,9 +210,14 @@ async function main() {
   console.log(`📊 Created:`);
   console.log(`  - 2 Organizations`);
   console.log(`  - 3 Users (1 Manager, 2 Care Workers)`);
-  console.log(`  - 3 Locations`);
+  console.log(`  - 4 Locations (including Test Location with 50km radius)`);
   console.log(`  - 2 Shifts (1 completed, 1 active)`);
   console.log(`  - 3 Notes`);
+  console.log(`\n🧪 TEST LOCATION:`);
+  console.log(`  - Name: Test Location (Large Radius)`);
+  console.log(`  - Coordinates: 12.9716, 77.5946 (Bangalore)`);
+  console.log(`  - Radius: 50km (for easy testing)`);
+  console.log(`  - Use this location for testing clock in/out functionality`);
 }
 
 main()

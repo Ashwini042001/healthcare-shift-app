@@ -10,6 +10,8 @@ import {
   LogoutOutlined
 } from '@ant-design/icons';
 import { useApp } from '@/contexts/AppContext';
+import { ClockInOut } from '@/components/ClockInOut';
+import { RoleBasedRouter } from '@/components/RoleBasedRouter';
 
 const { Header, Content } = Layout;
 const { Title, Text } = Typography;
@@ -26,21 +28,24 @@ function Dashboard() {
     );
   }
 
-  const handleClockIn = () => {
-    if (!state.currentLocation) {
-      getCurrentLocation();
-    }
-    // TODO: Implement clock in logic
-    console.log('Clock in with location:', state.currentLocation);
-  };
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Alert
+          message="User not authenticated"
+          description="Please login to access the dashboard."
+          type="error"
+          showIcon
+        />
+      </div>
+    );
+  }
 
-  const handleClockOut = () => {
-    // TODO: Implement clock out logic
-    console.log('Clock out');
-  };
+  // Clock in/out functionality is now handled by the ClockInOut component
 
   return (
-    <Layout className="min-h-screen">
+    <RoleBasedRouter>
+      <Layout className="min-h-screen">
       <Header className="bg-white shadow-sm flex items-center justify-between px-6">
         <div className="flex items-center space-x-4">
           <Title level={3} className="m-0 text-primary-600">
@@ -48,17 +53,9 @@ function Dashboard() {
           </Title>
         </div>
         <div className="flex items-center space-x-4">
-          <Text className="hidden md:inline">Welcome, {user?.name}</Text>
-          <Button 
-            type="text" 
-            icon={<UserOutlined />}
-            className="hidden md:flex"
-          />
-          <Button 
-            type="text" 
-            icon={<LogoutOutlined />}
-            href="/api/auth/logout"
-          />
+          <Text className="hidden md:inline">Welcome, {user.name}</Text>
+          <Button type="text" icon={<UserOutlined />} className="hidden md:flex" />
+          <Button type="text" icon={<LogoutOutlined />} href="/api/auth/logout" />
         </div>
       </Header>
 
@@ -72,9 +69,7 @@ function Dashboard() {
                   <ClockCircleOutlined className="text-2xl text-blue-500 mr-3" />
                   <div>
                     <Text className="text-gray-500 text-sm">Current Status</Text>
-                    <div>
-                      <Tag color="green">Available</Tag>
-                    </div>
+                    <Tag color="green">Available</Tag>
                   </div>
                 </div>
               </Card>
@@ -86,13 +81,11 @@ function Dashboard() {
                   <EnvironmentOutlined className="text-2xl text-green-500 mr-3" />
                   <div>
                     <Text className="text-gray-500 text-sm">Location Status</Text>
-                    <div>
-                      {state.currentLocation ? (
-                        <Tag color="success">Location Available</Tag>
-                      ) : (
-                        <Tag color="warning">Location Needed</Tag>
-                      )}
-                    </div>
+                    {state.currentLocation ? (
+                      <Tag color="success">Location Available</Tag>
+                    ) : (
+                      <Tag color="warning">Location Needed</Tag>
+                    )}
                   </div>
                 </div>
               </Card>
@@ -104,9 +97,7 @@ function Dashboard() {
                   <BarChartOutlined className="text-2xl text-purple-500 mr-3" />
                   <div>
                     <Text className="text-gray-500 text-sm">This Week</Text>
-                    <div>
-                      <Text strong>32.5 hrs</Text>
-                    </div>
+                    <Text strong>32.5 hrs</Text>
                   </div>
                 </div>
               </Card>
@@ -118,16 +109,14 @@ function Dashboard() {
                   <UserOutlined className="text-2xl text-orange-500 mr-3" />
                   <div>
                     <Text className="text-gray-500 text-sm">Role</Text>
-                    <div>
-                      <Tag color="blue">Care Worker</Tag>
-                    </div>
+                    <Tag color="blue">{state.user?.role || 'Care Worker'}</Tag>
                   </div>
                 </div>
               </Card>
             </Col>
           </Row>
 
-          {/* Main Actions */}
+          {/* Clock In/Out */}
           <Row gutter={[16, 16]} className="mb-6">
             <Col xs={24} md={12}>
               <Card className="healthcare-card">
@@ -135,36 +124,11 @@ function Dashboard() {
                 <Text className="text-gray-600 block mb-4">
                   Start or end your shift with location validation
                 </Text>
-                <div className="space-x-2">
-                  <Button 
-                    type="primary" 
-                    size="large"
-                    icon={<ClockCircleOutlined />}
-                    onClick={handleClockIn}
-                    disabled={state.isLocationLoading}
-                    loading={state.isLocationLoading}
-                  >
-                    Clock In
-                  </Button>
-                  <Button 
-                    size="large"
-                    onClick={handleClockOut}
-                  >
-                    Clock Out
-                  </Button>
-                </div>
-                {state.locationError && (
-                  <Alert
-                    message="Location Error"
-                    description={state.locationError}
-                    type="error"
-                    showIcon
-                    className="mt-4"
-                  />
-                )}
+                <ClockInOut />
               </Card>
             </Col>
 
+            {/* Quick Stats */}
             <Col xs={24} md={12}>
               <Card className="healthcare-card">
                 <Title level={4}>Quick Stats</Title>
@@ -206,9 +170,10 @@ function Dashboard() {
           )}
         </div>
       </Content>
-    </Layout>
+      </Layout>
+    </RoleBasedRouter>
   );
 }
 
-// Protect the page with Auth0
+// Protect the page
 export default withPageAuthRequired(Dashboard);

@@ -18,11 +18,11 @@ export default function HomePage() {
   const router = useRouter();
 
   useEffect(() => {
-    if (user) {
+    if (user && !isLoading) {
       // Redirect authenticated users to dashboard
       router.push('/dashboard');
     }
-  }, [user, router]);
+  }, [user, isLoading, router]);
 
   if (isLoading) {
     return (

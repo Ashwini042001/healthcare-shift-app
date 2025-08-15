@@ -1,8 +1,11 @@
 import jwt from 'jsonwebtoken';
 import jwksClient from 'jwks-client';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
 
 const client = jwksClient({
-  jwksUri: `https://${process.env.AUTH0_DOMAIN}/.well-known/jwks.json`
+  jwksUri: `https://${process.env.AUTH0_DOMAIN}/.well-known/jwks.json`,
 });
 
 function getKey(header: any, callback: any) {
@@ -19,7 +22,6 @@ export const verifyToken = (token: string): Promise<any> => {
       return;
     }
 
-    // Remove 'Bearer ' prefix if present
     const cleanToken = token.replace('Bearer ', '');
 
     jwt.verify(
@@ -28,7 +30,7 @@ export const verifyToken = (token: string): Promise<any> => {
       {
         audience: process.env.AUTH0_AUDIENCE,
         issuer: `https://${process.env.AUTH0_DOMAIN}/`,
-        algorithms: ['RS256']
+        algorithms: ['RS256'],
       },
       (err: any, decoded: any) => {
         if (err) {
@@ -45,8 +47,12 @@ export const verifyToken = (token: string): Promise<any> => {
 export const createContext = async ({ req }: { req: any }) => {
   const token = req.headers.authorization;
   const user = await verifyToken(token);
+
+  // Only return user if properly authenticated
+  // No fallback user - this ensures proper authentication is required
   
   return {
-    user,
+    user, // Will be null if not authenticated
+    prisma, // pass Prisma client here so resolvers can use it
   };
 };

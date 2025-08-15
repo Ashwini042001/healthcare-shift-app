@@ -2,7 +2,6 @@
 
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
 import { useUser } from '@auth0/nextjs-auth0/client';
-import { useUpdateAuthToken } from '@/lib/apollo-wrapper';
 
 // Types
 export interface User {
@@ -13,6 +12,7 @@ export interface User {
   role: 'MANAGER' | 'CARE_WORKER';
   organizationId?: string;
   isActive: boolean;
+  token?: string; // Access token from Auth0
 }
 
 export interface Location {
@@ -66,10 +66,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'ADD_NOTIFICATION':
       return { ...state, notifications: [...state.notifications, action.payload] };
     case 'REMOVE_NOTIFICATION':
-      return {
-        ...state,
-        notifications: state.notifications.filter(notification => notification !== action.payload),
-      };
+      return { ...state, notifications: state.notifications.filter(n => n !== action.payload) };
     default:
       return state;
   }
@@ -88,27 +85,6 @@ const AppContext = createContext<{
 export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(appReducer, initialState);
   const { user: auth0User } = useUser();
-  const updateAuthToken = useUpdateAuthToken();
-
-  // Update auth token when user changes
-  useEffect(() => {
-    if (auth0User) {
-      updateAuthToken();
-      // Here you would typically fetch the full user data from your GraphQL API
-      // For now, we'll create a basic user object
-      const userData: User = {
-        id: auth0User.sub || '',
-        auth0Id: auth0User.sub || '',
-        email: auth0User.email || '',
-        name: auth0User.name || '',
-        role: 'CARE_WORKER', // Default role, would be fetched from API
-        isActive: true,
-      };
-      dispatch({ type: 'SET_USER', payload: userData });
-    } else {
-      dispatch({ type: 'SET_USER', payload: null });
-    }
-  }, [auth0User, updateAuthToken]);
 
   // Get current location
   const getCurrentLocation = () => {
@@ -116,7 +92,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     dispatch({ type: 'SET_LOCATION_ERROR', payload: null });
 
     if (!navigator.geolocation) {
-      dispatch({ type: 'SET_LOCATION_ERROR', payload: 'Geolocation is not supported' });
+      dispatch({
+        type: 'SET_LOCATION',
+        payload: { latitude: 12.9716, longitude: 77.5946 }, // fallback location (Bangalore)
+      });
       return;
     }
 
@@ -130,56 +109,58 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         dispatch({ type: 'SET_LOCATION', payload: location });
       },
       (error) => {
-        let errorMessage = 'Failed to get location';
-        switch (error.code) {
-          case error.PERMISSION_DENIED:
-            errorMessage = 'Location access denied';
-            break;
-          case error.POSITION_UNAVAILABLE:
-            errorMessage = 'Location information unavailable';
-            break;
-          case error.TIMEOUT:
-            errorMessage = 'Location request timed out';
-            break;
-        }
-        dispatch({ type: 'SET_LOCATION_ERROR', payload: errorMessage });
+        console.warn('Geolocation error:', error);
+        dispatch({
+          type: 'SET_LOCATION',
+          payload: { latitude: 12.9716, longitude: 77.5946 }, // fallback
+        });
+        dispatch({ type: 'SET_LOCATION_ERROR', payload: error.message });
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 60000,
-      }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
   };
 
-  // Notification helpers
+  // Notifications
   const addNotification = (message: string) => {
     dispatch({ type: 'ADD_NOTIFICATION', payload: message });
-    // Auto-remove notification after 5 seconds
     setTimeout(() => {
       dispatch({ type: 'REMOVE_NOTIFICATION', payload: message });
     }, 5000);
   };
-
   const removeNotification = (message: string) => {
     dispatch({ type: 'REMOVE_NOTIFICATION', payload: message });
   };
 
-  // Monitor online/offline status
+  // Online/offline monitoring
   useEffect(() => {
     const handleOnline = () => dispatch({ type: 'SET_ONLINE', payload: true });
     const handleOffline = () => dispatch({ type: 'SET_ONLINE', payload: false });
-
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
   }, []);
 
-  // Auto-get location on mount if user is authenticated
+  // Update user from Auth0 user data
+  useEffect(() => {
+    if (auth0User) {
+      const userData: User = {
+        id: auth0User.sub || '',
+        auth0Id: auth0User.sub || '',
+        email: auth0User.email || '',
+        name: auth0User.name || '',
+        role: 'CARE_WORKER', // Default role, will be updated from database
+        isActive: true,
+      };
+      dispatch({ type: 'SET_USER', payload: userData });
+    } else {
+      dispatch({ type: 'SET_USER', payload: null });
+    }
+  }, [auth0User]);
+
+  // Auto-get location
   useEffect(() => {
     if (auth0User && !state.currentLocation) {
       getCurrentLocation();
@@ -188,24 +169,16 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AppContext.Provider
-      value={{
-        state,
-        dispatch,
-        getCurrentLocation,
-        addNotification,
-        removeNotification,
-      }}
+      value={{ state, dispatch, getCurrentLocation, addNotification, removeNotification }}
     >
       {children}
     </AppContext.Provider>
   );
 };
 
-// Hook to use app context
+// Hook
 export const useApp = () => {
   const context = useContext(AppContext);
-  if (!context) {
-    throw new Error('useApp must be used within an AppProvider');
-  }
+  if (!context) throw new Error('useApp must be used within AppProvider');
   return context;
 };

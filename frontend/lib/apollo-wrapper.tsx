@@ -12,16 +12,26 @@ const httpLink = createHttpLink({
 });
 
 // Auth Link
-const authLink = setContext((_, { headers }) => {
+const authLink = setContext(async (_, { headers }) => {
   // Get the authentication token from Auth0
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('accessToken');
-    return {
-      headers: {
-        ...headers,
-        authorization: token ? `Bearer ${token}` : '',
-      },
-    };
+    try {
+      const { getAccessToken } = await import('@auth0/nextjs-auth0/client');
+      const token = await getAccessToken();
+      return {
+        headers: {
+          ...headers,
+          authorization: token ? `Bearer ${token}` : '',
+        },
+      };
+    } catch (error) {
+      console.warn('Failed to get access token:', error);
+      return {
+        headers: {
+          ...headers,
+        },
+      };
+    }
   }
   return { headers };
 });

@@ -13,8 +13,6 @@ export const metadata: Metadata = {
   title: 'Healthcare Shift Management',
   description: 'Manage healthcare worker shifts with location-based tracking',
   manifest: '/manifest.json',
-  themeColor: '#1890ff',
-  viewport: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -29,6 +27,14 @@ export const metadata: Metadata = {
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
   },
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: 'no',
+  themeColor: '#1890ff',
 };
 
 export default function RootLayout({
